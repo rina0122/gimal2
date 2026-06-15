@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자라남 다이어리 🌱</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 폰트 (어린이에게 친근한 'Gaegu' 폰트 및 가독성을 위한 'Noto Sans KR') -->
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <!-- 화면 축하 이펙트용 canvas-confetti 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Gaegu', 'Noto Sans KR', sans-serif;
+            font-size: 1.25rem;
+            background: linear-gradient(to bottom, #f0fdf4, #e0f2fe, #fef08a);
+            background-attachment: fixed;
+            min-height: 100vh;
+            user-select: none;
+        }
+        /* 둥글둥글하고 포근한 그림자 효과 */
+        .cute-shadow {
+            box-shadow: 0 8px 0px rgba(0, 0, 0, 0.05), 0 15px 20px rgba(0, 0, 0, 0.03);
+        }
+        .cute-border {
+            border: 4px solid #4ade80;
+        }
+        /* 새싹 흔들리는 귀여운 애니메이션 */
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .animate-sway {
+            animation: sway 3s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+        /* 반짝이는 효과 */
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.6)); }
+            50% { filter: drop-shadow(0 0 15px rgba(250, 204, 21, 1)); }
+        }
+        .animate-glow {
+            animation: pulse-glow 2s infinite;
+        }
+        /* 꽃밭 잔디 무늬 패턴 배경용 */
+        .meadow-pattern {
+            background-color: #86efac;
+            background-image: radial-gradient(#4ade80 20%, transparent 20%),
+                              radial-gradient(#4ade80 20%, transparent 20%);
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
+        }
+        /* 스크롤바 숨기기/꾸미기 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #86efac;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start p-3 sm:p-6 overflow-x-hidden">
+
+    <header class="text-center my-4 max-w-xl w-full">
+        <h1 class="text-5xl sm:text-6xl font-bold text-green-700 tracking-wide flex items-center justify-center gap-2 drop-shadow-sm">
+            🌱 자라남 다이어리
+        </h1>
+        <p class="text-xl sm:text-2xl text-green-600 mt-2 font-bold">
+            내 할 일을 스스로 해내고, 이쁜 꽃을 피워봐요!
+        </p>
+    </header>
+
+    <main class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-8">
+        
+        <!-- 왼쪽: 식물 가꾸기 및 성장 현황 (5/12 비율) -->
+        <section class="lg:col-span-5 bg-white rounded-3xl p-6 cute-shadow border-4 border-yellow-200 flex flex-col items-center justify-between min-h-[460px]">
+            <div class="w-full text-center">
+                <span id="stage-badge" class="bg-orange-50 text-orange-700 text-lg sm:text-xl font-bold px-4 py-1.5 rounded-full border-2 border-orange-300">
+                    🌱 씨앗 단계
+                </span>
+                <h3 class="text-2xl font-bold text-gray-700 mt-3">나의 오늘 다이어리 친구</h3>
+            </div>
+
+            <!-- 식물 일러스트 렌더링 컨테이너 -->
+            <div class="relative my-4 w-44 h-44 flex items-center justify-center">
+                <!-- SVG를 이용해 해상도 저하 없는 4가지 성장 형태 구현 -->
+                <svg id="plant-svg" class="w-full h-full animate-sway" viewBox="0 0 100 100">
+                    <!-- 기본 흙 그래픽 (모든 단계 공통) -->
+                    <ellipse cx="50" cy="85" rx="35" ry="10" fill="#a16207" />
+                    <ellipse cx="50" cy="82" rx="25" ry="6" fill="#78350f" />
+                    
+                    <!-- 화분 -->
+                    <polygon points="28,75 72,75 66,95 34,95" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+                    <rect x="24" y="70" width="52" height="6" rx="2" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+                    
+                    <!-- [동적 교체 구역] 식물의 모습 -->
+                    <g id="plant-growth">
+                        <!-- 기본은 1단계: 씨앗 -->
+                        <circle cx="50" cy="62" r="6" fill="#d97706" stroke="#92400e" stroke-width="2" />
+                        <path d="M50,56 Q48,50 45,52" stroke="#d97706" stroke-width="1.5" fill="none" />
+                    </g>
+                </svg>
+            </div>
+
+            <!-- 성장 경험치 바 -->
+            <div class="w-full bg-gray-100 rounded-2xl p-4 border border-gray-200">
+                <div class="flex justify-between text-lg font-bold text-gray-600 mb-1">
+                    <span>성장 경험치 (XP)</span>
+                    <span id="xp-text">0 / 100</span>
+                </div>
+                <div class="w-full bg-gray-200 h-6 rounded-full overflow-hidden p-1">
+                    <div id="xp-bar" class="bg-gradient-to-r from-green-400 to-yellow-400 h-full rounded-full transition-all duration-500" style="width: 10%;"></div>
+                </div>
+                <p id="growth-helper-msg" class="text-center text-md text-gray-500 mt-2 font-bold">
+                    할 일을 마칠 때마다 다이어리 친구가 쑥쑥 자라나요!
+                </p>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 다이어리 미션 관리 및 등록 (7/12 비율) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- 할 일 등록 바 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 cute-shadow border-4 border-emerald-300">
+                <h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    ✨ 오늘 어떤 멋진 일을 해볼까요?
+                </h3>
+                
+                <!-- 추천 미션 퀵 버튼 (초등학생들이 주로 하는 활동 간편 입력) -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button onclick="addPresetTask('📖 독서하기')" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-md font-bold px-3 py-1.5 rounded-full transition-all active:scale-95">📖 독서하기</button>
+                    <button onclick="addPresetTask('✏️ 매일 공부')" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-md font-bold px-3 py-1.5 rounded-full transition-all active:scale-95">✏️ 매일 공부</button>
+                    <button onclick="addPresetTask('🏃 운동하기')" class="bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 text-md font-bold px-3 py-1.5 rounded-full transition-all active:scale-95">🏃 운동하기</button>
+                    <button onclick="addPresetTask('🧹 방 정리정돈')" class="bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 text-yellow-700 text-md font-bold px-3 py-1.5 rounded-full transition-all active:scale-95">🧹 방 정리정돈</button>
+                    <button onclick="addPresetTask('🥛 물 3잔 마시기')" class="bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-md font-bold px-3 py-1.5 rounded-full transition-all active:scale-95">🥛 물 3잔 마시기</button>
+                </div>
+
+                <!-- 텍스트 & 마이크 입력 창 -->
+                <div class="flex items-center gap-2">
+                    <input type="text" id="task-input" placeholder="직접 타자를 치거나 오른쪽 마이크를 눌러봐요!" 
+                           class="flex-1 bg-gray-50 border-2 border-gray-200 rounded-2xl px-4 py-3 text-lg focus:outline-none focus:border-green-400 font-sans">
+                    
+                    <!-- 마이크 (STT) 버튼 -->
+                    <button id="mic-btn" onclick="startVoiceRecognition('task-input', 'mic-btn')" 
+                            class="bg-red-100 hover:bg-red-200 text-red-600 p-3.5 rounded-2xl transition-all active:scale-90 flex items-center justify-center relative"
+                            title="목소리로 입력하기">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                        </svg>
+                        <span id="mic-pulse" class="hidden absolute inline-flex h-full w-full rounded-2xl bg-red-400 opacity-75 animate-ping"></span>
+                    </button>
+
+                    <!-- 미션 추가 버튼 -->
+                    <button onclick="addNewTask()" class="bg-green-500 hover:bg-green-600 text-white font-bold px-5 py-3 rounded-2xl text-lg transition-all active:scale-95">
+                        추가!
+                    </button>
+                </div>
+                <p id="voice-status" class="text-sm text-red-500 font-bold mt-2 hidden">🎤 목소리를 듣고 있어요! 말을 끝내면 자동으로 입력돼요.</p>
+            </div>
+
+            <!-- 할 일 목록 및 하루 마치기 트리거 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 cute-shadow border-4 border-yellow-200 flex-1 flex flex-col justify-between min-h-[310px]">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 flex items-center justify-between">
+                        <span>📝 오늘 할 일 목록</span>
+                        <span id="task-counter" class="text-sm bg-yellow-100 text-yellow-700 font-bold px-3 py-1 rounded-full border border-yellow-300">0개 남음</span>
+                    </h3>
+                    
+                    <div id="task-list" class="space-y-3 max-h-[250px] overflow-y-auto pr-1">
+                        <!-- 할 일 항목들이 동적으로 추가됩니다 -->
+                    </div>
+                </div>
+
+                <!-- 하루 마치기 버튼 -->
+                <div class="mt-6 pt-4 border-t-2 border-gray-100">
+                    <button onclick="openReflectionModal()" class="w-full py-4 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white font-bold text-2xl rounded-2xl transition-all cute-shadow hover:translate-y-[-2px] active:translate-y-[2px]">
+                        🌻 기분 좋은 하루 마치기
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 하단: 반짝반짝 나의 꽃밭 정원 (수집 도감 공간) -->
+    <section class="max-w-5xl w-full bg-white rounded-3xl p-6 cute-shadow border-4 border-emerald-400 mb-10">
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-2">
+            <div>
+                <h3 class="text-3xl font-bold text-green-700 flex items-center gap-2">
+                    🏡 반짝반짝 나의 꽃밭 정원
+                </h3>
+                <p class="text-gray-600 font-bold text-lg">하루를 끝마칠 때마다 나만의 꽃밭에 오늘의 예쁜 꽃이 영구히 심겨져요!</p>
+            </div>
+            <!-- 초기화용 버튼 -->
+            <button onclick="openResetConfirmModal()" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-full border border-red-200 text-sm transition-all active:scale-95">
+                꽃밭 초기화
+            </button>
+        </div>
+
+        <!-- 꽃밭 미니어처 필드 -->
+        <div class="meadow-pattern rounded-2xl p-6 min-h-[180px] border-4 border-green-300 flex flex-wrap justify-center items-end gap-6 relative overflow-hidden">
+            <!-- 울타리 데코레이션 배경 -->
+            <div class="absolute top-0 left-0 right-0 h-4 bg-amber-100 border-b border-amber-200 opacity-60 flex justify-around">
+                <div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div><div class="w-2 h-full bg-amber-300"></div>
+            </div>
+            
+            <div id="garden-container" class="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-4 z-10 pt-4">
+                <!-- 여기에 일기를 완성한 꽃들이 차곡차곡 삽입됩니다. -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 1. 커스텀 예쁜 확인 경고 모달창 (confirm 대용) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full cute-shadow border-4 border-yellow-400 text-center transform transition-all duration-300 scale-95 opacity-0" id="confirm-modal-content">
+            <span class="text-6xl block mb-2">🤔</span>
+            <h3 class="text-2xl font-bold text-gray-800 mb-3" id="confirm-modal-title">알림</h3>
+            <p class="text-xl text-gray-600 font-bold mb-6" id="confirm-modal-msg">내용</p>
+            <div class="flex gap-3 justify-center">
+                <button id="confirm-yes-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold px-6 py-2.5 rounded-2xl text-lg transition-all active:scale-95">네, 할래요!</button>
+                <button id="confirm-no-btn" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-6 py-2.5 rounded-2xl text-lg transition-all active:scale-95">더 하고 올게요</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 오늘의 자라남 일기 작성 모달창 (Reflection Modal) -->
+    <div id="reflection-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden animate-fade-in">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full cute-shadow border-4 border-green-400 transform transition-all duration-300 scale-95 opacity-0 overflow-y-auto max-h-[90vh]" id="modal-content">
+            
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-green-700">🌙 오늘의 자라남 일기</h2>
+                <button onclick="closeReflectionModal()" class="text-gray-400 hover:text-gray-600 text-3xl font-bold">&times;</button>
+            </div>
+
+            <!-- 질문 1: 오늘 하루 기분 -->
+            <div class="mb-6">
+                <p class="text-xl font-bold text-gray-800 mb-3">1. 오늘 하루 나의 기분은 어땠나요?</p>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="selectMood(1, this)" class="mood-btn border-4 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-1 hover:border-green-300 transition-all">
+                        <span class="text-4xl">😆</span>
+                        <span class="font-bold text-gray-700">좋아요</span>
+                    </button>
+                    <button onclick="selectMood(2, this)" class="mood-btn border-4 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-1 hover:border-yellow-300 transition-all">
+                        <span class="text-4xl">😐</span>
+                        <span class="font-bold text-gray-700">보통이에요</span>
+                    </button>
+                    <button onclick="selectMood(3, this)" class="mood-btn border-4 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-1 hover:border-red-300 transition-all">
+                        <span class="text-4xl">😢</span>
+                        <span class="font-bold text-gray-700">속상해요</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 질문 2: 오늘 배운 점 -->
+            <div class="mb-5">
+                <p class="text-xl font-bold text-gray-800 mb-2 flex items-center justify-between">
+                    <span>2. 오늘 새롭게 깨닫거나 배운 점은?</span>
+                    <button id="modal-mic-1" onclick="startVoiceRecognition('reflection-learn', 'modal-mic-1')" class="bg-blue-100 hover:bg-blue-200 text-blue-600 p-1.5 rounded-lg transition-all text-sm flex items-center gap-1 font-bold">
+                        🎤 말로 쓰기
+                    </button>
+                </p>
+                <textarea id="reflection-learn" placeholder="오늘 미션을 실천하며 배운 생각들을 간단히 적어봐요!" 
+                          class="w-full h-20 bg-gray-50 border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-green-400 text-md font-sans resize-none"></textarea>
+            </div>
+
+            <!-- 질문 3: 내일 바라는 점 -->
+            <div class="mb-6">
+                <p class="text-xl font-bold text-gray-800 mb-2 flex items-center justify-between">
+                    <span>3. 내일은 어떤 것을 더 잘하고 싶나요?</span>
+                    <button id="modal-mic-2" onclick="startVoiceRecognition('reflection-tomorrow', 'modal-mic-2')" class="bg-blue-100 hover:bg-blue-200 text-blue-600 p-1.5 rounded-lg transition-all text-sm flex items-center gap-1 font-bold">
+                        🎤 말로 쓰기
+                    </button>
+                </p>
+                <textarea id="reflection-tomorrow" placeholder="내일의 새로운 다짐이나 계획을 한 줄 적어봐요!" 
+                          class="w-full h-20 bg-gray-50 border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-green-400 text-md font-sans resize-none"></textarea>
+            </div>
+
+            <!-- 모달 전용 상태 메시지 -->
+            <p id="modal-voice-status" class="text-sm text-red-500 font-bold mb-3 hidden text-center animate-pulse">🎤 듣는 중... 이야기를 멈추면 자동으로 입력돼요!</p>
+
+            <!-- 제출 및 저장 -->
+            <button onclick="submitReflection()" class="w-full py-4 bg-green-500 hover:bg-green-600 text-white font-bold text-xl rounded-2xl transition-all cute-shadow">
+                일기 제출하고 정원에 꽃 심기! 🌟
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 일기 제출 완료 결과 모달창 -->
+    <div id="result-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full cute-shadow border-4 border-yellow-300 text-center transform transition-all duration-300 scale-95 opacity-0" id="result-content">
+            <span class="text-7xl block mb-4 animate-bounce">🏆</span>
+            <h2 class="text-4xl font-bold text-yellow-600 mb-2">참 잘했어요!</h2>
+            <p class="text-2xl font-bold text-gray-700 mb-6">스스로 계획을 지키고 마음을 채운 어린이에게 자라남 메달을 수여합니다!</p>
+
+            <div class="bg-yellow-50 rounded-2xl p-4 border border-yellow-200 mb-6 text-left">
+                <div class="flex items-center gap-2 mb-2">
+                    <span id="final-mood-emoji" class="text-2xl">😊</span>
+                    <span class="text-lg font-bold text-gray-700">오늘의 기분 지수 기록 완료!</span>
+                </div>
+                <p class="text-md text-gray-600 font-bold mb-3">🪴 방금 가꾼 꽃이 아래쪽 '나의 꽃밭 정원'에 예쁘게 심어졌어요!</p>
+                
+                <!-- 쑥쑥 리포트 알림장 복사하기 버튼 -->
+                <button onclick="copyDailyReport()" class="w-full py-2 bg-blue-500 hover:bg-blue-600 text-white text-md font-bold rounded-xl transition-all flex items-center justify-center gap-2">
+                    📝 부모님/선생님께 리포트 복사하기
+                </button>
+            </div>
+
+            <button onclick="restartDay()" class="w-full py-4 bg-green-500 hover:bg-green-600 text-white font-bold text-xl rounded-2xl transition-all cute-shadow">
+                새로운 날 시작하기 (내일 만나요)
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. 꽃밭 상세 보기 모달창 (Memory Viewer) -->
+    <div id="memory-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full cute-shadow border-4 border-emerald-400 transform transition-all duration-300 scale-95 opacity-0" id="memory-modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-3xl font-bold text-emerald-700 flex items-center gap-2">
+                    🌸 자라남 타임캡슐
+                </h2>
+                <button onclick="closeMemoryModal()" class="text-gray-400 hover:text-gray-600 text-3xl font-bold">&times;</button>
+            </div>
+
+            <div id="memory-detail-content" class="space-y-4">
+                <!-- 동적으로 심겨진 날의 일기 기록 표시 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 알림(토스트 메시지) 컴포넌트 -->
+    <div id="custom-toast" class="fixed bottom-6 right-6 bg-gray-800 text-white text-lg font-bold px-5 py-3 rounded-2xl shadow-lg transition-all duration-300 transform translate-y-20 opacity-0 z-50"></div>
+
+    <script>
+        // 애플리케이션 상태 제어 변수들
+        let tasks = [];
+        let xp = 10; // 초기 경험치
+        let selectedMoodValue = null;
+        let currentStage = 1;
+        let gardenList = []; // 꽃밭 리스트
+
+        // 오디오 시스템 컨텍스트 초기화 함수
+        let audioCtx = null;
+        function playCuteSound(type) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    // 귀엽고 가벼운 클릭음
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'complete') {
+                    // 미션 성공음 (도-솔 도레미 아르페지오)
+                    const now = audioCtx.currentTime;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+                    osc.start();
+                    osc.stop(now + 0.35);
+                } else if (type === 'levelup') {
+                    // 성장 상태 진화음 (맑은 화음상승)
+                    const now = audioCtx.currentTime;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(261.63, now); // C4
+                    osc.frequency.setValueAtTime(329.63, now + 0.08); // E4
+                    osc.frequency.setValueAtTime(392.00, now + 0.16); // G4
+                    osc.frequency.setValueAtTime(523.25, now + 0.24); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.32); // E5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.4); // C6
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
+                    osc.start();
+                    osc.stop(now + 0.6);
+                }
+            } catch (err) {
+                console.log("Audio play blocked until user interaction", err);
+            }
+        }
+
+        // 토스트 알림창 띄우기 함수
+        function showToast(message) {
+            const toast = document.getElementById('custom-toast');
+            toast.innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        let isRecognizing = false;
+        function startVoiceRecognition(targetInputId, micButtonId) {
+            playCuteSound('click');
+            const targetInput = document.getElementById(targetInputId);
+            const micBtn = document.getElementById(micButtonId);
+            const statusLabel = document.getElementById(targetInputId === 'task-input' ? 'voice-status' : 'modal-voice-status');
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast("앗! 이 브라우저에서는 말로 쓰기 기능이 안 돼요. 구글 크롬을 사용해 보세요!");
+                return;
+            }
+
+            if (isRecognizing) return;
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ko-KR';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isRecognizing = true;
+                statusLabel.classList.remove('hidden');
+                const pulse = micBtn.querySelector('.animate-ping') || document.getElementById('mic-pulse');
+                if (pulse) pulse.classList.remove('hidden');
+            };
+
+            recognition.onresult = (event) => {
+                const speechResult = event.results[0][0].transcript;
+                targetInput.value = speechResult;
+                showToast(`🗣️ 듣기 성공: "${speechResult}"`);
+            };
+
+            recognition.onspeechend = () => {
+                recognition.stop();
+            };
+
+            recognition.onerror = (event) => {
+                console.error("STT Error: ", event.error);
+                if (event.error === 'not-allowed') {
+                    showToast("마이크 주소창 왼쪽 설정을 허용해 주세요!");
+                } else {
+                    showToast("목소리를 듣지 못했어요. 다시 한 번 말해볼까요?");
+                }
+                cleanupSTT(micBtn, statusLabel);
+            };
+
+            recognition.onend = () => {
+                cleanupSTT(micBtn, statusLabel);
+            };
+
+            recognition.start();
+        }
+
+        function cleanupSTT(micBtn, statusLabel) {
+            isRecognizing = false;
+            if (statusLabel) statusLabel.classList.add('hidden');
+            const pulse = micBtn.querySelector('.animate-ping') || document.getElementById('mic-pulse');
+            if (pulse) pulse.classList.add('hidden');
+        }
+
+        // 프리셋 태그 클릭 시 즉시 입력
+        function addPresetTask(text) {
+            playCuteSound('click');
+            document.getElementById('task-input').value = text;
+            addNewTask();
+        }
+
+        // 새로운 미션 등록
+        function addNewTask() {
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            
+            if (!text) {
+                showToast("무엇을 할지 내용을 먼저 입력해 주세요! 📝");
+                return;
+            }
+
+            playCuteSound('click');
+            const newTask = {
+                id: Date.now(),
+                text: text,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            input.value = "";
+            
+            renderTasks();
+            updateXP();
+            showToast("새로운 미션을 계획에 올렸어요! 🚀");
+            saveCurrentState();
+        }
+
+        // 미션 삭제하기
+        function deleteTask(id) {
+            playCuteSound('click');
+            tasks = tasks.filter(task => task.id !== id);
+            renderTasks();
+            updateXP();
+            saveCurrentState();
+        }
+
+        // 미션 토글 (수행 완료 / 미완료 상태 변경)
+        function toggleTask(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    const nextState = !task.completed;
+                    if (nextState) {
+                        playCuteSound('complete');
+                        confetti({
+                            particleCount: 15,
+                            spread: 30,
+                            origin: { y: 0.8 }
+                        });
+                    } else {
+                        playCuteSound('click');
+                    }
+                    return { ...task, completed: nextState };
+                }
+                return task;
+            });
+            renderTasks();
+            updateXP();
+            saveCurrentState();
+        }
+
+        const PLANT_SVG_COMS = {
+            1: `<ellipse cx="50" cy="85" rx="35" ry="10" fill="#a16207" />
+                <ellipse cx="50" cy="82" rx="25" ry="6" fill="#78350f" />
+                <polygon points="28,75 72,75 66,95 34,95" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+                <rect x="24" y="70" width="52" height="6" rx="2" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+                <circle cx="50" cy="62" r="6" fill="#d97706" stroke="#92400e" stroke-width="2" />
+                <path d="M50,56 Q48,50 45,52" stroke="#d97706" stroke-width="1.5" fill="none" />`,
+            2: `<ellipse cx="50" cy="85" rx="35" ry="10" fill="#a16207" />
+                <ellipse cx="50" cy="82" rx="25" ry="6" fill="#78350f" />
+                <polygon points="28,75 72,75 66,95 34,95" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+                <rect x="24" y="70" width="52" height="6" rx="2" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+                <path d="M50,70 Q50,45 48,35" stroke="#22c55e" stroke-width="4" fill="none" stroke-linecap="round" />
+                <path d="M48,35 Q40,30 38,38 Q42,42 49,42" fill="#4ade80" stroke="#16a34a" stroke-width="1.5" />
+                <path d="M48,35 Q58,26 60,34 Q56,38 49,38" fill="#4ade80" stroke="#16a34a" stroke-width="1.5" />`,
+            3: `<ellipse cx="50" cy="85" rx="35" ry="10" fill="#a16207" />
+                <ellipse cx="50" cy="82" rx="25" ry="6" fill="#78350f" />
+                <polygon points="28,75 72,75 66,95 34,95" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+                <rect x="24" y="70" width="52" height="6" rx="2" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+                <path d="M50,70 Q48,35 50,22" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round" />
+                <path d="M49,45 Q35,40 33,48 Q42,52 48,52" fill="#22c55e" stroke="#15803d" stroke-width="1.5" />
+                <path d="M49,35 Q65,30 63,40 Q55,45 49,42" fill="#22c55e" stroke="#15803d" stroke-width="1.5" />
+                <ellipse cx="50" cy="18" rx="8" ry="10" fill="#ec4899" stroke="#db2777" stroke-width="2" />`,
+            4: `<ellipse cx="50" cy="85" rx="35" ry="10" fill="#a16207" />
+                <ellipse cx="50" cy="82" rx="25" ry="6" fill="#78350f" />
+                <polygon points="28,75 72,75 66,95 34,95" fill="#f97316" stroke="#c2410c" stroke-width="2" />
+                <rect x="24" y="70" width="52" height="6" rx="2" fill="#ea580c" stroke="#c2410c" stroke-width="2" />
+                <g class="animate-glow">
+                    <path d="M50,70 Q52,38 50,20" stroke="#15803d" stroke-width="5.5" fill="none" stroke-linecap="round" />
+                    <path d="M49,42 Q33,35 32,44 Q42,48 48,47" fill="#22c55e" stroke="#15803d" stroke-width="2" />
+                    <path d="M49,32 Q67,26 65,36 Q56,41 49,38" fill="#22c55e" stroke="#15803d" stroke-width="2" />
+                    <circle cx="50" cy="18" r="14" fill="#facc15" opacity="0.3" />
+                    <ellipse cx="50" cy="8" rx="7" ry="10" fill="#f43f5e" />
+                    <ellipse cx="50" cy="28" rx="7" ry="10" fill="#f43f5e" />
+                    <ellipse cx="40" cy="18" rx="10" ry="7" fill="#f43f5e" />
+                    <ellipse cx="60" cy="18" rx="10" ry="7" fill="#f43f5e" />
+                    <circle cx="50" cy="18" r="8" fill="#eab308" stroke="#ca8a04" stroke-width="2" />
+                    <circle cx="47" cy="16" r="1.2" fill="#000" />
+                    <circle cx="53" cy="16" r="1.2" fill="#000" />
+                    <path d="M48,20 Q50,22 52,20" stroke="#000" stroke-width="1" fill="none" stroke-linecap="round" />
+                </g>`
+        };
+
+        // 수집 가능한 꽃들 (요일별) SVG 및 명칭 매핑 정보
+        const FLOWERS_BY_DAY = {
+            "Monday": {
+                name: "희망찬 해바라기 🌻",
+                svg: `<g>
+                    <path d="M50,90 Q50,55 50,45" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M50,65 Q35,60 38,70" stroke="#16a34a" fill="#4ade80" stroke-width="2"/>
+                    <!-- 해바라기 꽃잎 -->
+                    <circle cx="50" cy="40" r="22" fill="#facc15" opacity="0.3"/>
+                    <circle cx="50" cy="22" r="7" fill="#fbbf24"/>
+                    <circle cx="50" cy="58" r="7" fill="#fbbf24"/>
+                    <circle cx="32" cy="40" r="7" fill="#fbbf24"/>
+                    <circle cx="68" cy="40" r="7" fill="#fbbf24"/>
+                    <circle cx="38" cy="28" r="7" fill="#fbbf24"/>
+                    <circle cx="62" cy="52" r="7" fill="#fbbf24"/>
+                    <circle cx="62" cy="28" r="7" fill="#fbbf24"/>
+                    <circle cx="38" cy="52" r="7" fill="#fbbf24"/>
+                    <!-- 가운데 씨앗 판 -->
+                    <circle cx="50" cy="40" r="11" fill="#78350f" stroke="#451a03" stroke-width="1.5"/>
+                    <circle cx="47" cy="38" r="1" fill="#fff"/>
+                    <circle cx="53" cy="38" r="1" fill="#fff"/>
+                    <path d="M48,43 Q50,45 52,43" stroke="#fff" stroke-width="1" fill="none" />
+                </g>`
+            },
+            "Tuesday": {
+                name: "수줍은 튤립 🌷",
+                svg: `<g>
+                    <path d="M50,90 Q50,55 50,45" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M50,60 Q65,55 62,65" stroke="#16a34a" fill="#4ade80" stroke-width="2"/>
+                    <!-- 튤립 꽃송이 -->
+                    <path d="M36,45 C32,25 43,20 43,20 C43,20 50,30 50,45 Z" fill="#ec4899" stroke="#db2777" stroke-width="2"/>
+                    <path d="M64,45 C68,25 57,20 57,20 C57,20 50,30 50,45 Z" fill="#ec4899" stroke="#db2777" stroke-width="2"/>
+                    <path d="M50,48 C42,28 50,15 50,15 C50,15 58,28 50,48 Z" fill="#f43f5e" stroke="#db2777" stroke-width="2"/>
+                    <circle cx="47" cy="35" r="1" fill="#fff"/>
+                    <circle cx="53" cy="35" r="1" fill="#fff"/>
+                </g>`
+            },
+            "Wednesday": {
+                name: "풍성한 수국 🍇",
+                svg: `<g>
+                    <path d="M50,90 Q50,55 50,45" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <!-- 수국 여러 작은 원형 꽃잎 -->
+                    <g fill="#818cf8" stroke="#4f46e5" stroke-width="1">
+                        <circle cx="50" cy="35" r="18" fill="#a5b4fc" stroke="none" opacity="0.3"/>
+                        <circle cx="50" cy="22" r="6"/>
+                        <circle cx="40" cy="28" r="6"/>
+                        <circle cx="60" cy="28" r="6"/>
+                        <circle cx="36" cy="38" r="6"/>
+                        <circle cx="50" cy="38" r="7" fill="#6366f1"/>
+                        <circle cx="64" cy="38" r="6"/>
+                        <circle cx="44" cy="46" r="6"/>
+                        <circle cx="56" cy="46" r="6"/>
+                    </g>
+                </g>`
+            },
+            "Thursday": {
+                name: "끈기있는 민들레 🌼",
+                svg: `<g>
+                    <path d="M50,90 Q50,55 50,45" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M50,65 Q33,55 35,68" stroke="#16a34a" fill="#4ade80" stroke-width="2"/>
+                    <!-- 민들레 수많은 갈래 묘사 -->
+                    <circle cx="50" cy="36" r="15" fill="#fef08a" opacity="0.5"/>
+                    <line x1="50" y1="36" x2="50" y2="15" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="35" y2="25" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="65" y2="25" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="32" y2="38" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="68" y2="38" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="40" y2="50" stroke="#eab308" stroke-width="3"/>
+                    <line x1="50" y1="36" x2="60" y2="50" stroke="#eab308" stroke-width="3"/>
+                    <circle cx="50" cy="36" r="6" fill="#ca8a04"/>
+                </g>`
+            },
+            "Friday": {
+                name: "열정 가득 장미 🌹",
+                svg: `<g>
+                    <path d="M50,90 Q52,50 50,42" stroke="#15803d" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+                    <path d="M50,60 Q35,60 38,68" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+                    <!-- 가시 묘사 -->
+                    <polygon points="50,75 43,77 50,80" fill="#15803d"/>
+                    <polygon points="50,55 57,57 50,60" fill="#15803d"/>
+                    <!-- 장미 꽃봉오리 꼬임 겹침 묘사 -->
+                    <circle cx="50" cy="30" r="14" fill="#b91c1c" />
+                    <ellipse cx="50" cy="27" rx="10" ry="12" fill="#dc2626" />
+                    <ellipse cx="50" cy="30" rx="7" ry="9" fill="#ef4444" />
+                    <path d="M47,26 Q50,22 53,26" stroke="#fca5a5" stroke-width="1.5" fill="none"/>
+                </g>`
+            },
+            "Saturday": {
+                name: "기분 좋은 나팔꽃 🔮",
+                svg: `<g>
+                    <path d="M50,90 Q48,55 50,45" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M50,70 Q65,65 58,75" stroke="#16a34a" fill="#4ade80" stroke-width="2"/>
+                    <!-- 나팔꽃 전면 깔때기 형상 -->
+                    <polygon points="50,45 30,22 70,22" fill="#a855f7" stroke="#9333ea" stroke-width="2"/>
+                    <ellipse cx="50" cy="22" rx="20" ry="8" fill="#c084fc" stroke="#9333ea" stroke-width="2"/>
+                    <circle cx="50" cy="22" r="5" fill="#fff"/>
+                </g>`
+            },
+            "Sunday": {
+                name: "행운의 네잎클로버 🍀",
+                svg: `<g>
+                    <path d="M50,90 Q47,65 50,48" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/>
+                    <!-- 하트형 네 잎사귀 회전 배치 -->
+                    <g transform="translate(50,44)">
+                        <!-- 북 -->
+                        <path d="M0,0 C-12,-15 12,-15 0,0" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+                        <!-- 남 -->
+                        <path d="M0,0 C-12,15 12,15 0,0" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+                        <!-- 동 -->
+                        <path d="M0,0 C15,-12 15,12 0,0" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+                        <!-- 서 -->
+                        <path d="M0,0 C-15,-12 -15,12 0,0" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+                    </g>
+                    <circle cx="50" cy="44" r="3.5" fill="#86efac"/>
+                </g>`
+            }
+        };
+
+        // 로컬 브라우저 상태 동기화 함수
+        function saveCurrentState() {
+            const state = {
+                tasks: tasks,
+                xp: xp,
+                currentStage: currentStage
+            };
+            localStorage.setItem('jaranam_diary_state', JSON.stringify(state));
+        }
+
+        function loadCurrentState() {
+            const raw = localStorage.getItem('jaranam_diary_state');
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    tasks = parsed.tasks || [];
+                    xp = parsed.xp !== undefined ? parsed.xp : 10;
+                    currentStage = parsed.currentStage || 1;
+                } catch (e) {
+                    console.error("Failed to load local storage state.", e);
+                }
+            } else {
+                // 샘플 데이터 삽입
+                tasks = [
+                    { id: 1, text: "📖 아침 독서 15분 하기", completed: false },
+                    { id: 2, text: "🏃 줄넘기 100개 성공하기", completed: true }
+                ];
+                xp = 25;
+            }
+            
+            // 정원 데이터 복구
+            const rawGarden = localStorage.getItem('jaranam_garden_v2');
+            if (rawGarden) {
+                try {
+                    gardenList = JSON.parse(rawGarden);
+                } catch(e) {
+                    gardenList = [];
+                }
+            }
+        }
+
+        // 화면 갱신 및 경험치 계산
+        function updateXP() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+
+            if (total === 0) {
+                xp = 10;
+            } else {
+                xp = Math.round((completed / total) * 100);
+            }
+
+            const xpBar = document.getElementById('xp-bar');
+            const xpText = document.getElementById('xp-text');
+            xpBar.style.width = `${xp}%`;
+            xpText.innerText = `${xp} / 100`;
+
+            let nextStage = 1;
+            let badgeText = "🌱 씨앗 단계";
+            let badgeClass = ["bg-orange-50", "text-orange-700", "border-orange-300"];
+
+            if (xp >= 30 && xp < 60) {
+                nextStage = 2;
+                badgeText = "🌿 새싹 단계";
+                badgeClass = ["bg-green-100", "text-green-700", "border-green-300"];
+            } else if (xp >= 60 && xp < 90) {
+                nextStage = 3;
+                badgeText = "🌷 꽃봉오리 단계";
+                badgeClass = ["bg-purple-100", "text-purple-700", "border-purple-300"];
+            } else if (xp >= 90) {
+                nextStage = 4;
+                badgeText = "👑 활짝 핀 꽃";
+                badgeClass = ["bg-yellow-100", "text-yellow-700", "border-yellow-300"];
+            }
+
+            const plantGrowthGroup = document.getElementById('plant-growth');
+            const stageBadge = document.getElementById('stage-badge');
+
+            if (nextStage !== currentStage) {
+                currentStage = nextStage;
+                playCuteSound('levelup');
+                
+                confetti({
+                    particleCount: 50,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+
+                plantGrowthGroup.innerHTML = PLANT_SVG_COMS[currentStage];
+                stageBadge.innerText = badgeText;
+                
+                stageBadge.className = "text-lg sm:text-xl font-bold px-4 py-1.5 rounded-full border-2 transition-all duration-300";
+                badgeClass.forEach(cls => stageBadge.classList.add(cls));
+                
+                showToast(`🎉 우와! 다이어리 친구가 [${badgeText}]로 자라났어요!`);
+            }
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            const counter = document.getElementById('task-counter');
+            
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const remaining = total - completed;
+
+            counter.innerText = `${remaining}개 남음`;
+
+            if (tasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="text-center py-10 text-gray-400 text-xl font-bold">
+                        아직 등록된 할 일이 없어요.<br>위에서 새로운 할 일을 채워주세요! 🌟
+                    </div>`;
+                return;
+            }
+
+            taskList.innerHTML = "";
+            tasks.forEach(task => {
+                const taskCard = document.createElement('div');
+                taskCard.className = `flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all ${
+                    task.completed 
+                        ? 'bg-green-50 border-green-200 text-gray-400 line-through' 
+                        : 'bg-white border-gray-100 hover:border-green-100 text-gray-700'
+                }`;
+
+                taskCard.innerHTML = `
+                    <div class="flex items-center gap-3 flex-1 cursor-pointer" onclick="toggleTask(${task.id})">
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${
+                            task.completed 
+                                ? 'bg-green-400 border-green-500 text-white' 
+                                : 'border-gray-300 bg-white'
+                        }">
+                            ${task.completed ? '✓' : ''}
+                        </div>
+                        <span class="text-xl font-bold">${task.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${task.id})" class="text-red-400 hover:text-red-600 font-bold text-lg px-2 transition-all">
+                        삭제
+                    </button>
+                `;
+                taskList.appendChild(taskCard);
+            });
+        }
+
+        // 커스텀 모달 알림창 표시 함수
+        function showCustomConfirm(title, message, callbackOnYes) {
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('confirm-modal-content');
+            
+            document.getElementById('confirm-modal-title').innerText = title;
+            document.getElementById('confirm-modal-msg').innerText = message;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 50);
+
+            // 이벤트 위임
+            document.getElementById('confirm-yes-btn').onclick = () => {
+                playCuteSound('click');
+                closeCustomConfirm();
+                callbackOnYes();
+            };
+            document.getElementById('confirm-no-btn').onclick = () => {
+                playCuteSound('click');
+                closeCustomConfirm();
+            };
+        }
+
+        function closeCustomConfirm() {
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('confirm-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 250);
+        }
+
+        function openReflectionModal() {
+            playCuteSound('click');
+            
+            const unfinished = tasks.filter(t => !t.completed).length;
+            if (unfinished > 0 && tasks.length > 0) {
+                // 커스텀 예쁜 확인 모달 가동
+                showCustomConfirm(
+                    "확인해 보아요!", 
+                    `앗! 아직 완료하지 못한 미션이 ${unfinished}개 남아있어요. 그대로 오늘 하루를 마무리하고 정원에 예쁜 꽃을 심을까요?`, 
+                    () => {
+                        triggerOpenReflection();
+                    }
+                );
+            } else {
+                triggerOpenReflection();
+            }
+        }
+
+        function triggerOpenReflection() {
+            const modal = document.getElementById('reflection-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        function closeReflectionModal() {
+            playCuteSound('click');
+            const modal = document.getElementById('reflection-modal');
+            const content = document.getElementById('modal-content');
+            
+            content.classList.add('scale-95', 'opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // 기분 이모티콘 단독 선택 알고리즘
+        function selectMood(val, element) {
+            playCuteSound('click');
+            selectedMoodValue = val;
+            
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.className = "mood-btn border-4 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-1 hover:border-green-300 transition-all";
+            });
+
+            if (val === 1) {
+                element.className = "mood-btn border-4 border-green-400 bg-green-50 rounded-2xl p-3 flex flex-col items-center gap-1 transition-all scale-105";
+            } else if (val === 2) {
+                element.className = "mood-btn border-4 border-yellow-400 bg-yellow-50 rounded-2xl p-3 flex flex-col items-center gap-1 transition-all scale-105";
+            } else if (val === 3) {
+                element.className = "mood-btn border-4 border-red-400 bg-red-50 rounded-2xl p-3 flex flex-col items-center gap-1 transition-all scale-105";
+            }
+        }
+
+        // 하루를 마무리하여 정원에 꽃을 심는 핵심 비즈니스 로직
+        function submitReflection() {
+            if (!selectedMoodValue) {
+                showToast("오늘 내 마음의 기분 아이콘을 하나 선택해 주세요! 😊");
+                return;
+            }
+
+            const learnText = document.getElementById('reflection-learn').value.trim();
+            const tomorrowText = document.getElementById('reflection-tomorrow').value.trim();
+
+            if (!learnText || !tomorrowText) {
+                showToast("오늘 배운 것과 내일의 다짐을 간단히라도 적어주세요! ✏️");
+                return;
+            }
+
+            // 오늘 완료된 태스크들의 간단 백업 생성
+            const todayTasksBackup = tasks.map(t => ({ text: t.text, completed: t.completed }));
+
+            // 현재 날짜의 요일(영문) 추출하여 심을 꽃 종류 결정
+            const daysEng = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            const daysKor = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+            const d = new Date();
+            const engDay = daysEng[d.getDay()];
+            const korDay = daysKor[d.getDay()];
+            
+            // 날짜 문자열 변환
+            const formattedDate = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+
+            // 정원에 심겨질 신규 꽃 오브젝트 데이터 스키마
+            const newFlowerRecord = {
+                id: Date.now(),
+                dateStr: formattedDate,
+                dayOfWeek: korDay,
+                engDay: engDay,
+                mood: selectedMoodValue,
+                learn: learnText,
+                tomorrow: tomorrowText,
+                savedTasks: todayTasksBackup,
+                xp: xp
+            };
+
+            // 기존 리스트에 추가 및 저장
+            gardenList.push(newFlowerRecord);
+            localStorage.setItem('jaranam_garden_v2', JSON.stringify(gardenList));
+
+            // 메타 모달 닫기
+            closeReflectionModal();
+
+            // 정원 렌더링 리로드
+            renderGardenMeadow();
+
+            // 기분 매핑용 이모지 지정
+            const moodEmojis = { 1: "😆 아주 기분 좋음", 2: "😐 보통 하루", 3: "😢 조금 속상함" };
+            document.getElementById('final-mood-emoji').innerText = moodEmojis[selectedMoodValue];
+
+            playCuteSound('complete');
+            
+            // 축하 꽃가루 폭죽 효과 연출
+            const duration = 2 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 }
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+
+            // 완료 안내 모달 팝업
+            setTimeout(() => {
+                const resultModal = document.getElementById('result-modal');
+                const resultContent = document.getElementById('result-content');
+                resultModal.classList.remove('hidden');
+                setTimeout(() => {
+                    resultContent.classList.remove('scale-95', 'opacity-0');
+                    resultContent.classList.add('scale-100', 'opacity-100');
+                }, 50);
+            }, 600);
+        }
+
+        // 오늘의 알림장 리포트 클립보드 자동 문자열 조합 복사 기능
+        function copyDailyReport() {
+            if (gardenList.length === 0) return;
+            const latest = gardenList[gardenList.length - 1];
+            
+            const moodNames = { 1: "😆 기분 좋았어요!", 2: "😐 평범하고 무난했어요.", 3: "😢 속상하고 힘들었어요." };
+            
+            let taskText = "";
+            if (latest.savedTasks.length === 0) {
+                taskText = "- 오늘은 등록된 미션이 없었어요.";
+            } else {
+                latest.savedTasks.forEach(t => {
+                    taskText += `${t.completed ? '[성공] ' : '[미완료] '} ${t.text}\n`;
+                });
+            }
+
+            const reportString = `🌱 [자라남 다이어리] ${latest.dateStr} (${latest.dayOfWeek}) 쑥쑥 리포트
+
+💖 오늘의 마음 상태 : ${moodNames[latest.mood]}
+
+📝 미션 완수 현황 : (경험치 ${latest.xp}%)
+${taskText}
+💡 오늘 배운 생각 :
+"${latest.learn}"
+
+✨ 내일의 새로운 다짐 :
+"${latest.tomorrow}"
+
+스스로 노력하며 더 크게 자라난 어린이를 함께 응원하고 안아주세요! 🌟`;
+
+            // 가상 textarea 방식으로 주입 복사
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = reportString;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            showToast("📋 리포트 내용을 알림장에 전달하기 좋게 복사했어요!");
+        }
+
+        // 새로운 하루로 다이어리 보드만 초기화 (새싹은 다시 씨앗으로)
+        function restartDay() {
+            playCuteSound('click');
+            
+            // 상태 데이터 및 입력 보드 원점 회귀
+            tasks = [];
+            xp = 10;
+            selectedMoodValue = null;
+            currentStage = 1;
+
+            document.getElementById('reflection-learn').value = "";
+            document.getElementById('reflection-tomorrow').value = "";
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.className = "mood-btn border-4 border-gray-200 rounded-2xl p-3 flex flex-col items-center gap-1 hover:border-green-300 transition-all";
+            });
+
+            // 식물 그래픽 복귀
+            const plantGrowthGroup = document.getElementById('plant-growth');
+            const stageBadge = document.getElementById('stage-badge');
+            plantGrowthGroup.innerHTML = PLANT_SVG_COMS[1];
+            stageBadge.innerText = "🌱 씨앗 단계";
+            stageBadge.className = "text-lg sm:text-xl font-bold px-4 py-1.5 rounded-full border-2 border-orange-300 bg-orange-50 transition-all duration-300";
+
+            // 완료 모달창 닫기
+            const resultModal = document.getElementById('result-modal');
+            const resultContent = document.getElementById('result-content');
+            resultContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                resultModal.classList.add('hidden');
+            }, 300);
+
+            renderTasks();
+            updateXP();
+            saveCurrentState();
+            showToast("다시 무럭무럭 자라날 새 날이 밝았어요! ☀️");
+        }
+
+        // 정원에 저장된 모든 식물 수집 렌더링
+        function renderGardenMeadow() {
+            const container = document.getElementById('garden-container');
+            if (gardenList.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-6 text-green-800 font-bold text-xl">
+                        🌻 아직 심겨진 꽃이 없어요. <br>오늘 미션을 끝내고 첫 소중한 꽃을 이곳에 심어보세요!
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = "";
+            gardenList.forEach((flower, index) => {
+                const flowerData = FLOWERS_BY_DAY[flower.engDay] || FLOWERS_BY_DAY["Sunday"];
+                
+                const flowerWrapper = document.createElement('div');
+                // 클릭하면 그 날의 메타인지 감정 일기를 볼 수 있는 버튼화
+                flowerWrapper.className = "flex flex-col items-center justify-center p-2 rounded-2xl bg-white/70 backdrop-blur-sm border-2 border-green-200 hover:border-yellow-400 hover:bg-yellow-50 cursor-pointer transition-all hover:scale-105 active:scale-95 text-center";
+                flowerWrapper.onclick = () => openMemoryModal(flower);
+
+                // 경험치 90% 이상인 성실한 완수 일기는 '반짝임 광륜(Glow)' 장식 적용
+                const isSuperb = flower.xp >= 90 ? 'animate-glow' : '';
+
+                flowerWrapper.innerHTML = `
+                    <div class="w-16 h-16 ${isSuperb}">
+                        <svg class="w-full h-full" viewBox="0 0 100 100">
+                            ${flowerData.svg}
+                        </svg>
+                    </div>
+                    <span class="text-md font-bold text-green-800 mt-1 block truncate w-full">${flower.dateStr.split('년 ')[1]}</span>
+                    <span class="text-xs font-bold text-gray-500 block">${flower.dayOfWeek}</span>
+                `;
+                container.appendChild(flowerWrapper);
+            });
+        }
+
+        // 꽃밭 상세 메모리 보기
+        function openMemoryModal(flower) {
+            playCuteSound('click');
+            const modal = document.getElementById('memory-modal');
+            const content = document.getElementById('memory-modal-content');
+            const detail = document.getElementById('memory-detail-content');
+
+            const flowerData = FLOWERS_BY_DAY[flower.engDay] || FLOWERS_BY_DAY["Sunday"];
+            const moodNames = { 1: "😆 기분 매우 밝음", 2: "😐 보통 날씨", 3: "😢 속상하고 속상함" };
+
+            // 할 일 리스트 예쁜 표시용 치환
+            let listMarkup = "";
+            if (!flower.savedTasks || flower.savedTasks.length === 0) {
+                listMarkup = `<p class="text-gray-400 font-bold">- 등록한 계획이 없었습니다.</p>`;
+            } else {
+                flower.savedTasks.forEach(t => {
+                    listMarkup += `
+                        <div class="flex items-center gap-2 text-md font-bold ${t.completed ? 'text-green-600' : 'text-gray-400 line-through'}">
+                            <span>${t.completed ? '✓' : '✗'}</span>
+                            <span>${t.text}</span>
+                        </div>`;
+                });
+            }
+
+            detail.innerHTML = `
+                <div class="flex items-center gap-4 bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+                    <div class="w-20 h-20">
+                        <svg class="w-full h-full" viewBox="0 0 100 100">
+                            ${flowerData.svg}
+                        </svg>
+                    </div>
+                    <div>
+                        <h4 class="text-2xl font-bold text-emerald-800">${flower.dateStr} (${flower.dayOfWeek})</h4>
+                        <p class="text-lg font-bold text-emerald-600">피워낸 꽃: ${flowerData.name}</p>
+                        <p class="text-md font-bold text-gray-500">당시 나의 성실 지수: ${flower.xp || 0}% 완료</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                    <h5 class="text-lg font-bold text-gray-700 mb-2">🧠 실천 기록 보드</h5>
+                    <div class="space-y-1">
+                        ${listMarkup}
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="bg-yellow-50 rounded-2xl p-4 border border-yellow-100">
+                        <h5 class="text-lg font-bold text-yellow-800 flex items-center gap-1.5">
+                            <span>💖</span> 오늘의 마음 기분: ${moodNames[flower.mood || 2]}
+                        </h5>
+                    </div>
+
+                    <div class="bg-blue-50 rounded-2xl p-4 border border-blue-100">
+                        <h5 class="text-lg font-bold text-blue-800 mb-1">💡 그날 스스로 배우거나 깨달은 점</h5>
+                        <p class="text-md font-bold text-gray-700 font-sans">${flower.learn || "작성된 내용이 없습니다."}</p>
+                    </div>
+
+                    <div class="bg-purple-50 rounded-2xl p-4 border border-purple-100">
+                        <h5 class="text-lg font-bold text-purple-800 mb-1">✨ 내일의 아름다운 다짐 한 줄</h5>
+                        <p class="text-md font-bold text-gray-700 font-sans">${flower.tomorrow || "작성된 내용이 없습니다."}</p>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        function closeMemoryModal() {
+            playCuteSound('click');
+            const modal = document.getElementById('memory-modal');
+            const content = document.getElementById('memory-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 250);
+        }
+
+        // 꽃밭 수동 전체 초기화
+        function openResetConfirmModal() {
+            playCuteSound('click');
+            showCustomConfirm(
+                "정말로 초기화할까요?", 
+                "지금까지 정성스럽게 심어둔 소중한 꽃들이 모두 정원에서 작별을 고하고 사라집니다. 정말로 꽃밭을 새로 시작할까요?", 
+                () => {
+                    gardenList = [];
+                    localStorage.removeItem('jaranam_garden_v2');
+                    renderGardenMeadow();
+                    showToast("🏡 꽃밭 정원이 다시 드넓은 푸른 들판이 되었어요!");
+                }
+            );
+        }
+
+        // 최초 실행 진입점 (기본값 설정 및 데이터베이스 로드)
+        window.onload = function() {
+            loadCurrentState();
+            renderTasks();
+            updateXP();
+            renderGardenMeadow();
+            
+            // 수동으로 식물 SVG 상태 복구
+            const plantGrowthGroup = document.getElementById('plant-growth');
+            plantGrowthGroup.innerHTML = PLANT_SVG_COMS[currentStage] || PLANT_SVG_COMS[1];
+        };
+    </script>
+</body>
+</html>
